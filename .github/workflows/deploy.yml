@@ -30,10 +30,10 @@ jobs:
       ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER: npx --yes wrangler@4.156.0
       WRANGLER_SEND_METRICS: 'false'
-      RELEASE_VERSION: '2.002'
+      RELEASE_VERSION: '2.004'
     steps:
       - uses: actions/checkout@v4
-      - name: Published 2.002 font release
+      - name: Check for the published font release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,8 +49,9 @@ jobs:
           EVENT: ${{ github.event_name }}
           PUBLISHED: ${{ steps.release.outputs.published }}
         run: |
-          if [ "$EVENT" != schedule ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Never deploy the older fonts in the checkout if the release is unavailable.
           if [ "$PUBLISHED" != true ]; then echo "yes=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EVENT" != schedule ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           live=$(curl -fsS -H 'Cache-Control: no-cache' https://arristype.com/data/font.json \
             | python3 -c "import json,sys; print(json.load(sys.stdin).get('version', ''))" 2>/dev/null || true)
           if [ "$live" = "$RELEASE_VERSION" ]; then
